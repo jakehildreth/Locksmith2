@@ -117,6 +117,30 @@ InModuleScope 'Locksmith2' {
             }
         }
 
+        Context 'Path B — ESC16 revert script expansion' {
+            It 'should revert to disabling only the Certificate Template Information extension' {
+                Mock 'Test-IssueExists' { $false }
+                $mockCA = New-MockLS2AdcsObject -Properties @{
+                    objectClass       = @('top', 'pKIEnrollmentService')
+                    SchemaClassName   = 'pKIEnrollmentService'
+                    CAFullName        = 'CONTOSO\CA01'
+                    cn                = 'CA01'
+                    distinguishedName = 'CN=CA01,CN=Enrollment Services,CN=Public Key Services,CN=Services,CN=Configuration,DC=contoso,DC=com'
+                }
+                foreach ($condition in $script:ESCDefs.ESC16.Conditions) {
+                    $mockCA.($condition.Property) = $condition.Value
+                }
+                $mockCA.DisableExtensionList = @('1.3.6.1.4.1.311.25.2', '1.3.6.1.5.5.7.48.1')
+                $script:AdcsObjectStore = @{ $mockCA.distinguishedName = $mockCA }
+                $result = @(Find-LS2VulnerableCA -Technique 'ESC16')
+                $result[0].Revert | Should -Not -Match '\$\('
+                $result[0].Revert | Should -Match 'DisableExtensionList \+1\.3\.6\.1\.4\.1\.311\.25\.2(\r?\n|$)'
+                $result[0].Fix | Should -Match 'DisableExtensionList -1\.3\.6\.1\.4\.1\.311\.25\.2(\r?\n|$)'
+                $result[0].Fix | Should -Match "Invoke-Command -ComputerName \('CONTOSO\\CA01' -split"
+                $result[0].Revert | Should -Match "Invoke-Command -ComputerName \('CONTOSO\\CA01' -split"
+            }
+        }
+
         Context 'Path B — ESC7a role-based scan' {
             BeforeEach {
                 Mock 'Test-IssueExists' { $false }
