@@ -300,16 +300,20 @@ $script:ESCDefinitions = data {
             FixTemplate    = @(
                 "# Disable EDITF_ATTRIBUTESUBJECTALTNAME2 on the CA"
                 "certutil -config `$(CAFullName) -setreg policy\\EditFlags -EDITF_ATTRIBUTESUBJECTALTNAME2"
-                "# Restart Certificate Services for the change to take effect"
-                "Restart-Service -Name CertSvc -Force"
+                "# Restart the Certificate Authority service for the change to take effect"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
             )
 
             # Revert script template
             RevertTemplate = @(
                 "# Re-enable EDITF_ATTRIBUTESUBJECTALTNAME2 on the CA"
                 "certutil -config `$(CAFullName) -setreg policy\\EditFlags +EDITF_ATTRIBUTESUBJECTALTNAME2"
-                "# Restart Certificate Services"
-                "Restart-Service -Name CertSvc -Force"
+                "# Restart the Certificate Authority service"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
             )
         }
 
@@ -340,16 +344,20 @@ $script:ESCDefinitions = data {
             FixTemplate    = @(
                 "# Enable IF_ENFORCEENCRYPTICERTREQUEST on the CA"
                 "certutil -config `$(CAFullName) -setreg CA\\InterfaceFlags +IF_ENFORCEENCRYPTICERTREQUEST"
-                "# Restart Certificate Services"
-                "Restart-Service -Name CertSvc -Force"
+                "# Restart the Certificate Authority service"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
             )
 
             # Revert script template
             RevertTemplate = @(
                 "# Disable IF_ENFORCEENCRYPTICERTREQUEST on the CA"
                 "certutil -config `$(CAFullName) -setreg CA\\InterfaceFlags -IF_ENFORCEENCRYPTICERTREQUEST"
-                "# Restart Certificate Services"
-                "Restart-Service -Name CertSvc -Force"
+                "# Restart the Certificate Authority service"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
             )
         }
 
@@ -380,8 +388,10 @@ $script:ESCDefinitions = data {
             FixTemplate     = @(
                 "# Remove CA Administrator role"
                 "certutil -config `$(CAFullName) -delreg ca\\Security\\Roles\\Administrators\\`$(IdentityReference)"
-                "# Restart Certificate Services"
-                "Restart-Service -Name CertSvc -Force"
+                "# Restart the Certificate Authority service"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
                 "# NOTE: Review whether this principal needs these rights before removing"
             )
 
@@ -389,8 +399,10 @@ $script:ESCDefinitions = data {
             RevertTemplate  = @(
                 "# Re-add CA Administrator role"
                 "certutil -config `$(CAFullName) -setreg ca\\Security\\Roles\\Administrators\\`$(IdentityReference) +ManageCA"
-                "# Restart Certificate Services"
-                "Restart-Service -Name CertSvc -Force"
+                "# Restart the Certificate Authority service"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
             )
         }
 
@@ -418,8 +430,10 @@ $script:ESCDefinitions = data {
             FixTemplate     = @(
                 "# Remove Certificate Manager role"
                 "certutil -config `$(CAFullName) -delreg ca\\Security\\Roles\\Officers\\`$(IdentityReference)"
-                "# Restart Certificate Services"
-                "Restart-Service -Name CertSvc -Force"
+                "# Restart the Certificate Authority service"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
                 "# NOTE: Review whether this principal needs these rights before removing"
             )
 
@@ -427,8 +441,10 @@ $script:ESCDefinitions = data {
             RevertTemplate  = @(
                 "# Re-add Certificate Manager role"
                 "certutil -config `$(CAFullName) -setreg ca\\Security\\Roles\\Officers\\`$(IdentityReference) +ManageCertificates"
-                "# Restart Certificate Services"
-                "Restart-Service -Name CertSvc -Force"
+                "# Restart the Certificate Authority service"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
             )
         }
 
@@ -458,19 +474,23 @@ $script:ESCDefinitions = data {
             # Remediation script template
             FixTemplate    = @(
                 "# Re-enable disabled extensions on the CA"
-                "# Remove the extension OIDs from the DisableExtensionList registry value"
-                "certutil -config `$(CAFullName) -delreg policy\\DisableExtensionList"
-                "# Restart Certificate Services"
-                "Restart-Service -Name CertSvc -Force"
+                "# Remove only the Certificate Template Information extension OID from DisableExtensionList"
+                "certutil -config `$(CAFullName) -setreg policy\\DisableExtensionList -1.3.6.1.4.1.311.25.2"
+                "# Restart the Certificate Authority service"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
                 "# NOTE: Review which extensions should be enabled before applying this fix"
             )
 
             # Revert script template
             RevertTemplate = @(
-                "# Re-disable the extensions (use with caution)"
-                "certutil -config `$(CAFullName) -setreg policy\\DisableExtensionList `$(DisabledExtensions)"
-                "# Restart Certificate Services"
-                "Restart-Service -Name CertSvc -Force"
+                "# Re-disable the Certificate Template Information extension (use with caution)"
+                "certutil -config `$(CAFullName) -setreg policy\\DisableExtensionList +1.3.6.1.4.1.311.25.2"
+                "# Restart the Certificate Authority service"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
             )
         }
 
@@ -775,15 +795,19 @@ $script:ESCDefinitions = data {
             FixTemplate    = @(
                 "# Enable all CA audit categories (bitmask 127)"
                 "certutil -config `$(CAFullName) -setreg CA\AuditFilter 127"
-                "# Restart Certificate Services for the change to take effect"
-                "Restart-Service -Name CertSvc -Force"
+                "# Restart the Certificate Authority service for the change to take effect"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
             )
 
             RevertTemplate = @(
                 "# Restore original AuditFilter value"
                 "certutil -config `$(CAFullName) -setreg CA\AuditFilter `$(AuditFilter)"
-                "# Restart Certificate Services"
-                "Restart-Service -Name CertSvc -Force"
+                "# Restart the Certificate Authority service"
+                "Invoke-Command -ComputerName ('`$(CAFullName)' -split '\\')[0] -ScriptBlock {"
+                "    Get-Service -Name certsvc | Restart-Service -Force"
+                "}"
             )
         }
 
